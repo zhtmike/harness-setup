@@ -47,7 +47,7 @@ Check models:
 source ~/.zshrc && pi --list-models zai
 ```
 
-> `glm-5.3-flash` and `glm-5.4` are both in pi's model catalog (refreshed from pi.dev) — no `models.json` declaration is needed; `pi update --models` refreshes the catalog.
+> `glm-5.3-flash` and `glm-5.4` are both in pi's model catalog (refreshed from pi.dev) — `pi update --models` refreshes it. The catalog marks glm-5.4 image-capable, but it misreads images — it named the color right once in five 24x24 solid-color probes (yellow came back "purple" twice; glm-5.3-flash named two of two) — so the `models.json` below keeps it text-only.
 
 DeepSeek platform (pay-as-you-go) — get your key at https://platform.deepseek.com/api_keys, add to the same shell rc file:
 
@@ -64,6 +64,22 @@ source ~/.zshrc && pi --list-models deepseek
 ```bash
 mkdir -p ~/.pi/agent
 ```
+
+`~/.pi/agent/models.json` — pins `glm-5.4` to text input:
+
+```json
+{
+  "providers": {
+    "zai": {
+      "modelOverrides": {
+        "glm-5.4": { "input": ["text"] }
+      }
+    }
+  }
+}
+```
+
+> `modelOverrides` changes named fields of a catalog model and leaves the rest of the row (pricing, context window, thinking map) to the catalog — a `models` entry would replace the whole row. With the pin, `pi --list-models zai` marks glm-5.4 `images no`.
 
 `~/.pi/agent/settings.json`:
 
