@@ -47,7 +47,7 @@ Check models:
 source ~/.zshrc && pi --list-models zai
 ```
 
-> `glm-5.3-flash` and `glm-5.4` are both in pi's model catalog (refreshed from pi.dev) — `pi update --models` refreshes it. The catalog marks glm-5.4 image-capable, but it misreads images — it named the color right once in five 24x24 solid-color probes (yellow came back "purple" twice; glm-5.3-flash named two of two) — so the `models.json` below keeps it text-only.
+> `glm-5.3-flash` and `glm-5.4` are both in pi's model catalog (refreshed from pi.dev) — `pi update --models` refreshes it.
 
 DeepSeek platform (pay-as-you-go) — get your key at https://platform.deepseek.com/api_keys, add to the same shell rc file:
 
@@ -64,22 +64,6 @@ source ~/.zshrc && pi --list-models deepseek
 ```bash
 mkdir -p ~/.pi/agent
 ```
-
-`~/.pi/agent/models.json` — pins `glm-5.4` to text input:
-
-```json
-{
-  "providers": {
-    "zai": {
-      "modelOverrides": {
-        "glm-5.4": { "input": ["text"] }
-      }
-    }
-  }
-}
-```
-
-> `modelOverrides` changes named fields of a catalog model and leaves the rest of the row (pricing, context window, thinking map) to the catalog — a `models` entry would replace the whole row. With the pin, `pi --list-models zai` marks glm-5.4 `images no`.
 
 `~/.pi/agent/settings.json`:
 
@@ -99,7 +83,7 @@ mkdir -p ~/.pi/agent
 
 > `retry.maxRetries` raises pi's automatic retry on transient errors (overloaded, rate limit, 5xx) from the stock `3` to `10`. Z.AI's coding endpoint sheds load in `429 {"code":"1305"}` bursts ("The service may be temporarily overloaded"): a rejection returns in about half a second with no `Retry-After`, and within a burst the next attempt succeeds about as often as it fails whether it comes seconds or tens of seconds later — getting through takes more attempts, not longer waits. The stock 2/4/8 s budget (14 s) gives up mid-burst and ends the turn with `Retry failed after 3 attempts: 429 …`; ten retries back off 2, 4, 8, 16, 32, then 60 s per step (about 6 min worst case — `Esc` aborts) against a longest observed streak of nine rejections. Lanes read the same file and inherit it. Keep `retry.provider.maxRetries` at `0` — provider-level retries would also re-send plan-limit `1308` responses, which must fail fast.
 
-> Default glm-5.4, thinking max at startup (`defaultThinkingLevel` — `Shift+Tab` cycles it mid-session). Flash is for recon/speed — complex multi-step work often finishes cheaper on the pro model (fewer turns). Pairs stay within a family: glm-5.4 ↔ glm-5.3-flash, deepseek-v4-pro ↔ deepseek-flash — pick the flash model from the same family as the main model, never cross-pair (a deepseek session's flash is deepseek-flash, not glm-5.3-flash). Survey lanes pick flash per task except verdict-gating lanes (the default model), always with a thinking level — a lane pinning only a model inherits this `max` (step 12); the main session stays glm-5.4 (mid-session switches re-bill the cache). Image input is flash-only — the `images` column of `pi --list-models` marks glm-5.4 and deepseek-v4-pro `no`, glm-5.3-flash and deepseek-flash `yes` (no 5.4 flash exists yet, so the glm pair's flash is glm-5.3-flash), so on a pro model a `read` of an image returns only a "model does not support images" note; any session or dispatched lane that must see an image pins its family's flash.
+> Default glm-5.4, thinking max at startup (`defaultThinkingLevel` — `Shift+Tab` cycles it mid-session). Flash is for recon/speed — complex multi-step work often finishes cheaper on the pro model (fewer turns). Pairs stay within a family: glm-5.4 ↔ glm-5.3-flash, deepseek-v4-pro ↔ deepseek-flash — pick the flash model from the same family as the main model, never cross-pair (a deepseek session's flash is deepseek-flash, not glm-5.3-flash). Survey lanes pick flash per task except verdict-gating lanes (the default model), always with a thinking level — a lane pinning only a model inherits this `max` (step 12); the main session stays glm-5.4 (mid-session switches re-bill the cache).
 
 ## 3. Install skills
 
