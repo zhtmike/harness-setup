@@ -73,11 +73,13 @@ mkdir -p ~/.pi/agent
   "defaultModel": "glm-5.4",
   "defaultThinkingLevel": "max",
   "enabledModels": ["zai/glm-5.4", "zai/glm-5.3-flash", "deepseek/deepseek-flash"],
-  "showCacheMissNotices": true,
+  "notices": { "cacheMisses": true, "cacheWarming": true, "compactionCosts": true, "reasoningDrops": true },
   "retry": { "maxRetries": 10 },
   "packages": ["npm:@zhtmike/pi-minimal-dispatch", "git:github.com/zhtmike/pi-kit"]
 }
 ```
+
+> `notices` turns on all four of pi's notices — cache misses (a response re-billing a significant part of the prompt cache), cache warming, compaction costs, dropped reasoning; each defaults to off.
 
 > `retry.maxRetries` raises pi's automatic retry on transient errors (overloaded, rate limit, 5xx) from the stock `3` to `10`. Z.AI's coding endpoint sheds load in `429 {"code":"1305"}` bursts ("The service may be temporarily overloaded"): a rejection returns in about half a second with no `Retry-After`, and within a burst the next attempt succeeds about as often as it fails whether it comes seconds or tens of seconds later — getting through takes more attempts, not longer waits. The stock 2/4/8 s budget (14 s) gives up mid-burst and ends the turn with `Retry failed after 3 attempts: 429 …`; ten retries back off 2, 4, 8, 16, 32, then 60 s per step (about 6 min worst case — `Esc` aborts) against a longest observed streak of nine rejections. Lanes read the same file and inherit it. Keep `retry.provider.maxRetries` at `0` — provider-level retries would also re-send plan-limit `1308` responses, which must fail fast.
 
