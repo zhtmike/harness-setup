@@ -19,7 +19,7 @@ Machine-scoped agent guidance, one payload doc per machine — [machines/](machi
 
 ## Checks
 
-`scripts/check-markdown.sh` lints the markdown for the three defects guide edits accumulate — blockquote paragraphs fused by consecutive `> ` lines (a bare `>` line must separate them), tab characters, trailing whitespace. Run it over the edited files before committing; no arguments checks every tracked `*.md`.
+`scripts/check-markdown.sh` lints the markdown for the three defects guide edits accumulate — blockquote paragraphs fused by consecutive `> ` lines (a bare `>` line must separate them), tab characters, trailing whitespace. Run it over the edited files before committing; no arguments checks every tracked `*.md`. CI runs it on every push.
 
 ```bash
 scripts/check-markdown.sh                 # every tracked *.md
