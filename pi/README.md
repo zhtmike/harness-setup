@@ -128,8 +128,8 @@ conda install -c conda-forge huggingface_hub            # fallback: pip install 
 Login each CLI (env vars are the non-interactive equivalent — enough to put the exports in `~/.zshrc`):
 
 ```bash
-gh auth login           # or export GH_TOKEN="…"       (browser OAuth, or a read-only fine-grained PAT — see note)
-hf auth login           # or export HF_TOKEN="…"        (huggingface.co/settings/tokens)
+gh auth login           # or export GH_TOKEN="<YOUR_GH_TOKEN>"    (browser OAuth, or a read-only fine-grained PAT — see note)
+hf auth login           # or export HF_TOKEN="<YOUR_HF_TOKEN>"    (huggingface.co/settings/tokens)
 ```
 
 > `gh auth login`'s keyring credential is an OAuth token with account-wide scopes — the machine's write credential, working where organizations block classic PATs. Keep it on personal single-user machines only. Where shared servers and cluster nodes need gh, give it a read-only ceiling instead: `export GH_TOKEN=<YOUR_READONLY_PAT>` with a fine-grained PAT in the same read-only shape as step 5's — reads work, writes fail at the credential.
