@@ -376,7 +376,7 @@ EOF
 >
 > Update with `pi update --extensions`, remove with `pi remove npm:@zhtmike/pi-minimal-dispatch`; the git source (`pi install git:github.com/zhtmike/pi-minimal-dispatch`) tracks main between releases.
 >
-> The config write sets `maxDefaultLanes` — the retired ≤-3 clause's rule, now a tool-enforced cap; the package's `docs/api.md` (`#configuration`) carries the semantics. If the tools ever go missing, the retired bash template is recoverable: `git log -S 'nohup sh -c' -- pi/README.md`.
+> The config write sets `maxDefaultLanes` — the cap on concurrent default-model lanes, enforced at dispatch; the package's `docs/api.md` (`#configuration`) carries the semantics.
 
 **Gate package — `pi-kit`:**
 
@@ -395,7 +395,7 @@ EOF
 
 > Same overlay rules as pi's settings (defaults → agent dir → project `.pi/pi-kit.json`). **`ownerLogins` is yours** — put your own GitHub login there: it gates `git push` (owner-checked under any allow), and a copied login means every push of yours refuses.
 >
-> Keep `standingAllows` empty unless you consciously opt in: an entry like `{ "repo": "*", "shapes": ["commit", "push", "pr", "comment", "tag", "release"] }` pre-approves every ask shape on every repo (this machine's owner runs it — ask-tier dialogs disappear for agent-typed git/gh; every ask shape also offers "Approve for this session"), while destructive and refuse rows stay gated by design either way. Per-repo entries are the tamer form. The shape names are the gate-action vocabulary — same words `approve` records.
+> Keep `standingAllows` empty unless you consciously opt in: an entry like `{ "repo": "*", "shapes": ["commit", "push", "pr", "comment", "tag", "release"] }` pre-approves every ask shape on every repo (ask-tier dialogs disappear for agent-typed git/gh; every ask shape also offers "Approve for this session"), while destructive and refuse rows stay gated by design either way. Per-repo entries are the tamer form. The shape names are the gate-action vocabulary — same words `approve` records.
 >
 > Semantics: the repo's `docs/api.md`. Update with `pi update --extensions`.
 >
@@ -404,8 +404,6 @@ EOF
 > **`sessionTitle.model` is required — no model is ever picked for you.** The titler names a session from its first prompt (one background call, never awaited by the run, once per session, never over a `/name`), so `/resume` lists titles instead of pasted paragraphs; a config without the key fences every session at startup, naming both config paths.
 >
 > Name the flash model of your default model's family — step 2's pairing rule; a title needs no thinking, the call asks for `minimal`. The other fields (`maxLength`, `promptChars`, `timeoutMs`, `instructions`) carry defaults; semantics: the repo's `docs/api.md` (`#session-titles`).
->
-> On an existing install, write the key and run `pi update --extensions` back-to-back: a release without the titler refuses the unknown key, one with it requires the key, so a session started between the two fences either way — the fence names the fix.
 
 ## 12. Add usage guidance to AGENTS.md
 
