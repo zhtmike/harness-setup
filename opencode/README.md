@@ -47,9 +47,9 @@ opencode models
 ```
 
 > DeepSeek: https://platform.deepseek.com/usage
-> 
+>
 > Z.AI Coding Plan: https://z.ai/manage-apikey/account
-> 
+>
 > In the TUI, `/connect` is the interactive equivalent of `opencode auth login`.
 
 ## 4. Install oh-my-opencode-slim

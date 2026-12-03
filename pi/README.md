@@ -25,12 +25,12 @@ pi --version
 
 **Terminal (macOS):**
 
-> Not Terminal.app — it has no OSC 52 support, so pi's in-app copy over ssh (`Ctrl+X` last assistant message, selection + `Ctrl+C`) never reaches the Mac clipboard. Use a terminal that supports OSC 52:
->
-> ```bash
-> brew install --cask ghostty
-> ```
->
+Not Terminal.app — it has no OSC 52 support, so pi's in-app copy over ssh (`Ctrl+X` last assistant message, selection + `Ctrl+C`) never reaches the Mac clipboard. Use a terminal that supports OSC 52:
+
+```bash
+brew install --cask ghostty
+```
+
 > Ghostty supports OSC 52 out of the box. Pasting into pi needs no OSC 52 — the terminal's normal paste (`Cmd+V`) types through ssh into pi's editor. Probe from the remote host: `printf '\033]52;c;%s\007' "$(printf 'clipboard-ok' | base64)"` — `clipboard-ok` pasteable on the Mac means pi's copy keys land too.
 
 ## 2. Configure providers (Z.AI Coding Plan, DeepSeek)
@@ -81,9 +81,17 @@ mkdir -p ~/.pi/agent
 
 > `notices` turns on all four of pi's notices — cache misses (a response re-billing a significant part of the prompt cache), cache warming, compaction costs, dropped reasoning; each defaults to off.
 
-> `retry.maxRetries` raises pi's automatic retry on transient errors (overloaded, rate limit, 5xx) from the stock `3` to `10`. Z.AI's coding endpoint sheds load in `429 {"code":"1305"}` bursts ("The service may be temporarily overloaded"): a rejection returns in about half a second with no `Retry-After`, and within a burst the next attempt succeeds about as often as it fails whether it comes seconds or tens of seconds later — getting through takes more attempts, not longer waits. The stock 2/4/8 s budget (14 s) gives up mid-burst and ends the turn with `Retry failed after 3 attempts: 429 …`; ten retries back off 2, 4, 8, 16, 32, then 60 s per step (about 6 min worst case — `Esc` aborts) against a longest observed streak of nine rejections. Lanes read the same file and inherit it. Keep `retry.provider.maxRetries` at `0` — provider-level retries would also re-send plan-limit `1308` responses, which must fail fast.
+> `retry.maxRetries` raises pi's automatic retry on transient errors (overloaded, rate limit, 5xx) from the stock `3` to `10`. Z.AI's coding endpoint sheds load in `429 {"code":"1305"}` bursts ("The service may be temporarily overloaded"): a rejection returns in about half a second with no `Retry-After`, and within a burst the next attempt succeeds about as often as it fails whether it comes seconds or tens of seconds later — getting through takes more attempts, not longer waits.
+>
+> The stock 2/4/8 s budget (14 s) gives up mid-burst and ends the turn with `Retry failed after 3 attempts: 429 …`; ten retries back off 2, 4, 8, 16, 32, then 60 s per step (about 6 min worst case — `Esc` aborts) against a longest observed streak of nine rejections. Lanes read the same file and inherit it.
+>
+> Keep `retry.provider.maxRetries` at `0` — provider-level retries would also re-send plan-limit `1308` responses, which must fail fast.
 
-> Default glm-5.4, thinking max at startup (`defaultThinkingLevel` — `Shift+Tab` cycles it mid-session). Flash is for recon/speed — complex multi-step work often finishes cheaper on the pro model (fewer turns). Pairs stay within a family: glm-5.4 ↔ glm-5.3-flash, deepseek-v4-pro ↔ deepseek-flash — pick the flash model from the same family as the main model, never cross-pair (a deepseek session's flash is deepseek-flash, not glm-5.3-flash). Survey lanes pick flash per task except verdict-gating lanes (the default model), always with a thinking level — a lane pinning only a model inherits this `max` (step 12); the main session stays glm-5.4 (mid-session switches re-bill the cache).
+> Default glm-5.4, thinking max at startup (`defaultThinkingLevel` — `Shift+Tab` cycles it mid-session). Flash is for recon/speed — complex multi-step work often finishes cheaper on the pro model (fewer turns).
+>
+> Pairs stay within a family: glm-5.4 ↔ glm-5.3-flash, deepseek-v4-pro ↔ deepseek-flash — pick the flash model from the same family as the main model, never cross-pair (a deepseek session's flash is deepseek-flash, not glm-5.3-flash).
+>
+> Survey lanes pick flash per task except verdict-gating lanes (the default model), always with a thinking level — a lane pinning only a model inherits this `max` (step 12); the main session stays glm-5.4 (mid-session switches re-bill the cache).
 
 ## 3. Install skills
 
@@ -103,6 +111,7 @@ ln -sfn ~/gitlocal/skills/self-learn ~/.agents/skills/self-learn
 ```
 
 > `~/.agents/skills/` is the cross-agent skills standard dir — pi reads it natively. Symlinks keep `git pull` in `~/gitlocal/skills` as the single source of truth; skip the clone if the directory already exists. `/reload` after any change. `git -C ~/gitlocal/skills pull --ff-only` updates them (symlinks track the clone — they never self-update; extensions ride `pi update --extensions`).
+>
 > More skills on demand only when needed: `gh skill search` / `hf skills list` — never pre-installed globally.
 
 ## 4. Install CLI tools
@@ -153,6 +162,7 @@ Add to the `mcpServers` object in `~/.pi/agent/mcp.json`:
 ```
 
 > All toolsets register — with the default `codemode` exposure tools never enter context, so the full tool surface costs nothing upfront. Keep `X-MCP-Readonly`: pi runs without permission prompts, and this keeps the GitHub MCP read-only as a guardrail. A fine-grained read-only PAT makes the credential itself read-only too.
+>
 > https://github.com/github/github-mcp-server/blob/main/docs/installation-guides/install-opencode.md
 
 ## 6. Add Context7 MCP
@@ -195,6 +205,7 @@ export EXA_API_KEY="your-exa-key"
 ```
 
 > https://exa.ai
+>
 > More tools via URL parameter: `?tools=web_search_exa,web_fetch_exa,web_search_advanced_exa` (advanced adds domain/date filters; `agent_run` multi-step research requires auth). OAuth sign-in is also supported: `https://mcp.exa.ai/mcp?login`.
 
 The Z.AI Coding Plan (step 2) bundles three remote MCPs — no extra keys, they reuse `${ZAI_API_KEY}`, but calls bill against the plan quota:
@@ -329,6 +340,7 @@ After all MCP entries are added, `~/.pi/agent/mcp.json` should look like:
 ```
 
 > Header and env values expand `${VAR}`. `sse` entries are rejected; SSE-only servers usually expose streamable HTTP at `/mcp`. OAuth servers need no credentials: put the URL in, then `/mcp login <server>`.
+>
 > Manage from the shell: `pi mcp add|remove|list|login|logout`; `/mcp` in-session; `/reload` after edits; logs in `~/.pi/agent/mcp.log`.
 
 Verify all eight connect (exits 1 unless every enabled server connects):
@@ -339,12 +351,19 @@ source ~/.zshrc && pi mcp list
 
 ## 10. Codemode
 
-MCP, `tool_search`, and codemode are built in. The servers above use the default `codemode` exposure, which activates codemode automatically — no settings entry required (disable with `autoEnableCodemode: false` in `mcp.json`). Tools never enter context; servers appear as one-liners in an `mcp_servers` system-prompt section (fed by the `description` field). Opt a server into `deferred` to get `tool_search` (loaded tools stay declared on that transcript branch); `direct` declares all ~84 tool schemas in every request; `hidden` registers but blocks access. Promote a single hot tool to direct calls with `toolExposure` (a per-server key in `mcp.json`). MCP connections never bust the prompt cache, but each newly declared tool re-bills the prefix once (tool schemas precede messages).
+MCP, `tool_search`, and codemode are built in. The servers above use the default `codemode` exposure, which activates codemode automatically — no settings entry required (disable with `autoEnableCodemode: false` in `mcp.json`). Tools never enter context; servers appear as one-liners in an `mcp_servers` system-prompt section (fed by the `description` field). Opt a server into `deferred` to get `tool_search` (loaded tools stay declared on that transcript branch); `direct` declares all ~84 tool schemas in every request; `hidden` registers but blocks access. Promote a single hot tool to direct calls with `toolExposure` (a per-server key in `mcp.json`).
+
+> MCP connections never bust the prompt cache, but each newly declared tool re-bills the prefix once (tool schemas precede messages).
+>
 > Codemode runs one model-written JavaScript script (QuickJS sandbox — no fs/network, tools only) whose parallel calls and filtered output are all that reach the context: inside scripts, bash holds up to 1 MiB and MCP results arrive untruncated (direct calls: 50 KB / 20 KB middle-elided). Scripts reach every server's tools via `searchTools()` / `describeNamespace()`.
+>
 > In codemode scripts, MCP results arrive as `{content:[{type,text}]}` envelopes with JSON-string text — join the parts and `JSON.parse`.
+>
 > Keep `codemode.mode` at the default `"on"` — direct tool calls stay available; scripts are an extra lane for fan-out. `"only"` hides all other tools — avoid with glm-5.4. `codemode.inlineBudget` (default 3000) caps tool declarations in the codemode description.
 
-## 11. Install the dispatch extension
+## 11. Install the extensions
+
+**Dispatch extension — `pi-minimal-dispatch`:**
 
 ```bash
 pi install npm:@zhtmike/pi-minimal-dispatch
@@ -353,24 +372,40 @@ cat > ~/.pi/agent/pi-minimal-dispatch.json <<'EOF'
 EOF
 ```
 
-> Writes the `packages` entry into `~/.pi/agent/settings.json` (shown in step 2's payload) and the package into `~/.pi/agent/npm/`. `pi-minimal-dispatch` provides the `dispatch`/`lanes` tools the Dispatch section (step 12) runs on — detached lanes that outlive the session, state derived from their event streams, and a wait/collect/release loop; the package's `docs/api.md` carries the mechanics. Update with `pi update --extensions`, remove with `pi remove npm:@zhtmike/pi-minimal-dispatch`; the git source (`pi install git:github.com/zhtmike/pi-minimal-dispatch`) tracks main between releases. The config write sets `maxDefaultLanes` — the retired ≤-3 clause's rule, now a tool-enforced cap; the package's `docs/api.md` (`#configuration`) carries the semantics. If the tools ever go missing, the retired bash template is recoverable: `git log -S 'nohup sh -c' -- pi/README.md`.
+> Writes the `packages` entry into `~/.pi/agent/settings.json` (shown in step 2's payload) and the package into `~/.pi/agent/npm/`. `pi-minimal-dispatch` provides the `dispatch`/`lanes` tools the Dispatch section (step 12) runs on — detached lanes that outlive the session, state derived from their event streams, and a wait/collect/release loop; the package's `docs/api.md` carries the mechanics.
+>
+> Update with `pi update --extensions`, remove with `pi remove npm:@zhtmike/pi-minimal-dispatch`; the git source (`pi install git:github.com/zhtmike/pi-minimal-dispatch`) tracks main between releases.
+>
+> The config write sets `maxDefaultLanes` — the retired ≤-3 clause's rule, now a tool-enforced cap; the package's `docs/api.md` (`#configuration`) carries the semantics. If the tools ever go missing, the retired bash template is recoverable: `git log -S 'nohup sh -c' -- pi/README.md`.
 
-Then the personal gate package (checkout claim, git/gh approval floors, review scaffolds, and the session titler — it replaces the workflow payload's checkout-claim bullet and the commit/conversation gates' mechanical halves, with two tightenings: gh state verbs — merge/close/reopen/delete and review verdicts — are refused outright rather than approval-gated, and `commit` injects the identity trailers itself, so only repo-required trailers ride the `trailers` param). The skills stay tool-agnostic — the wiring lives here: commit-gate's commit/push flows run through `commit`/`bind`/`approve` and the floors, code-review's texts come back from `review`, conversation-gate's PR draft comes from `draft`:
+**Gate package — `pi-kit`:**
+
+The personal gate package (checkout claim, git/gh approval floors, review scaffolds, and the session titler — it replaces the workflow payload's checkout-claim bullet and the commit/conversation gates' mechanical halves, with two tightenings: gh state verbs — merge/close/reopen/delete and review verdicts — are refused outright rather than approval-gated, and `commit` injects the identity trailers itself, so only repo-required trailers ride the `trailers` param). The skills stay tool-agnostic — the wiring lives here: commit-gate's commit/push flows run through `commit`/`bind`/`approve` and the floors, code-review's texts come back from `review`, conversation-gate's PR draft comes from `draft`:
 
 ```bash
 pi install git:github.com/zhtmike/pi-kit
 cat > ~/.pi/agent/pi-kit.json <<'EOF'
 {
-	"ownerLogins": ["<your-github-login>"],
-	"standingAllows": [],
-	"sessionTitle": { "model": "zai/glm-5.3-flash" }
+  "ownerLogins": ["<your-github-login>"],
+  "standingAllows": [],
+  "sessionTitle": { "model": "zai/glm-5.3-flash" }
 }
 EOF
 ```
 
-> Same overlay rules as pi's settings (defaults → agent dir → project `.pi/pi-kit.json`). **`ownerLogins` is yours** — put your own GitHub login there: it gates `git push` (owner-checked under any allow), and a copied login means every push of yours refuses. Keep `standingAllows` empty unless you consciously opt in: an entry like `{ "repo": "*", "shapes": ["commit", "push", "pr", "comment", "tag", "release"] }` pre-approves every ask shape on every repo (this machine's owner runs it — ask-tier dialogs disappear for agent-typed git/gh; every ask shape also offers "Approve for this session"), while destructive and refuse rows stay gated by design either way. Per-repo entries are the tamer form. The shape names are the gate-action vocabulary — same words `approve` records. Semantics: the repo's `docs/api.md`. Update with `pi update --extensions`. A bad config file fences every gated op and aborts the session at startup — fix the file, restart.
+> Same overlay rules as pi's settings (defaults → agent dir → project `.pi/pi-kit.json`). **`ownerLogins` is yours** — put your own GitHub login there: it gates `git push` (owner-checked under any allow), and a copied login means every push of yours refuses.
+>
+> Keep `standingAllows` empty unless you consciously opt in: an entry like `{ "repo": "*", "shapes": ["commit", "push", "pr", "comment", "tag", "release"] }` pre-approves every ask shape on every repo (this machine's owner runs it — ask-tier dialogs disappear for agent-typed git/gh; every ask shape also offers "Approve for this session"), while destructive and refuse rows stay gated by design either way. Per-repo entries are the tamer form. The shape names are the gate-action vocabulary — same words `approve` records.
+>
+> Semantics: the repo's `docs/api.md`. Update with `pi update --extensions`.
+>
+> A bad config file fences every gated op and aborts the session at startup — fix the file, restart.
 
-> **`sessionTitle.model` is required — no model is ever picked for you.** The titler names a session from its first prompt (one background call, never awaited by the run, once per session, never over a `/name`), so `/resume` lists titles instead of pasted paragraphs; a config without the key fences every session at startup, naming both config paths. Name the flash model of your default model's family — step 2's pairing rule; a title needs no thinking, the call asks for `minimal`. The other fields (`maxLength`, `promptChars`, `timeoutMs`, `instructions`) carry defaults; semantics: the repo's `docs/api.md` (`#session-titles`). On an existing install, write the key and run `pi update --extensions` back-to-back: a release without the titler refuses the unknown key, one with it requires the key, so a session started between the two fences either way — the fence names the fix.
+> **`sessionTitle.model` is required — no model is ever picked for you.** The titler names a session from its first prompt (one background call, never awaited by the run, once per session, never over a `/name`), so `/resume` lists titles instead of pasted paragraphs; a config without the key fences every session at startup, naming both config paths.
+>
+> Name the flash model of your default model's family — step 2's pairing rule; a title needs no thinking, the call asks for `minimal`. The other fields (`maxLength`, `promptChars`, `timeoutMs`, `instructions`) carry defaults; semantics: the repo's `docs/api.md` (`#session-titles`).
+>
+> On an existing install, write the key and run `pi update --extensions` back-to-back: a release without the titler refuses the unknown key, one with it requires the key, so a session started between the two fences either way — the fence names the fix.
 
 ## 12. Add usage guidance to AGENTS.md
 
@@ -415,6 +450,7 @@ Duties: plan, implement, verify. One session, one coherent change.
 ```
 
 > pi loads AGENTS.md from `~/.pi/agent/` + cwd + ancestors (AGENTS.md wins over CLAUDE.md).
+>
 > Trim payloads from contradicted and duplicated lines first — a line naming a concrete observed failure survives a trim; length alone is not the axis.
 
 > The isolation rules exist because concurrent sessions in one repo share `.pi/work` and the checkout: session dirs namespace scratch (the full session id — a uuidv7 prefix is a ~65 s timestamp window that collides for concurrent sessions), `release` is the only wave cleanup, and pi-kit's `checkout` claim keeps one editor per checkout (a second task takes `checkout`'s worktree). Refusals met there are by design — never worked around.
@@ -434,8 +470,11 @@ In pi and the shell:
 5. Smoke test: `/skill:survey <small topic>` → investigation lanes dispatched per the Dispatch section, one synthesized answer; "review this diff" → a single dispatched reviewer; `checkout` (action `status`) → the claim stamp state; a fresh session's first prompt → the `/resume` picker lists a generated title (`/name` overrides).
 
 > Daily: `Ctrl+L` model picker (`Ctrl+P` cycles), `Shift+Tab` thinking, `pi -c` continue, `pi -r` resume, `pi --print "task"` one-shot, `pi --no-mcp --tools read,grep,find,ls` read-only (MCP-free), `!cmd` shell, `/tree` edit earlier message, `/reload` after config changes.
+>
 > TUI: fullscreen is the default (`"tuiMode": "regular"` reverts); `"theme"` in settings.json (default `system`; custom themes in `~/.pi/agent/themes/`); keybindings in `~/.pi/agent/keybindings.json` (`/hotkeys` lists current).
+>
 > Cost: `CH` in the footer + `/session` (cache hit-rate, re-billed dollars); model/thinking switches re-bill the prefix — avoid them mid-session. Long sessions auto-compact when context nears the window limit (16384 tokens reserved; the last 20000 stay un-summarized); `/compact` forces it.
+>
 > pi is YOLO by design — no permission prompts; trust + git are the safety net. A project with pi resources under `.pi/` asks to trust it once on first launch (`/trust`; pre-decide with `defaultProjectTrust` in settings.json).
 
 ## References
