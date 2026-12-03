@@ -17,6 +17,15 @@ The guides share a deliberate spine (install → providers → MCP servers → A
 
 Machine-scoped agent guidance, one payload doc per machine — [machines/](machines/README.md).
 
+## Checks
+
+`scripts/check-markdown.sh` lints the markdown for the three defects guide edits accumulate — blockquote paragraphs fused by consecutive `> ` lines (a bare `>` line must separate them), tab characters, trailing whitespace. Run it over the edited files before committing; no arguments checks every tracked `*.md`.
+
+```bash
+scripts/check-markdown.sh                 # every tracked *.md
+scripts/check-markdown.sh pi/README.md
+```
+
 ## Provenance
 
 Imported 2026-10-05 from three gists, byte-identical, histories squashed (gist commits carry no messages). Source gists deleted after import; this table is the surviving record:
