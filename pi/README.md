@@ -91,7 +91,7 @@ mkdir -p ~/.pi/agent
 >
 > Pairs stay within a family: glm-5.4 ↔ glm-5.3-flash, deepseek-v4-pro ↔ deepseek-flash — pick the flash model from the same family as the main model, never cross-pair (a deepseek session's flash is deepseek-flash, not glm-5.3-flash).
 >
-> Survey lanes pick flash per task except verdict-gating lanes (the default model), always with a thinking level — a lane pinning only a model inherits this `max` (step 12); the main session stays glm-5.4 (mid-session switches re-bill the cache).
+> Lanes run on flash by default (step 11's `defaultLaneModel`) except verdict-gating lanes, which pin the main model with a thinking level — a lane pinning only a model inherits this `max` (step 12); the main session stays glm-5.4 (mid-session switches re-bill the cache).
 
 ## 3. Install skills
 
@@ -368,7 +368,7 @@ MCP, `tool_search`, and codemode are built in. The servers above use the default
 ```bash
 pi install npm:@zhtmike/pi-minimal-dispatch
 cat > ~/.pi/agent/pi-minimal-dispatch.json <<'EOF'
-{ "maxDefaultLanes": 3 }
+{ "maxDefaultLanes": 3, "defaultLaneModel": "zai/glm-5.3-flash:max" }
 EOF
 ```
 
@@ -376,7 +376,7 @@ EOF
 >
 > Update with `pi update --extensions`, remove with `pi remove npm:@zhtmike/pi-minimal-dispatch`; the git source (`pi install git:github.com/zhtmike/pi-minimal-dispatch`) tracks main between releases.
 >
-> The config write sets `maxDefaultLanes` — the cap on concurrent default-model lanes, enforced at dispatch; the package's `docs/api.md` (`#configuration`) carries the semantics.
+> The config write sets `defaultLaneModel` — the flash model at max thinking, what a fresh lane runs on when it pins no `model` (a `resume` keeps its source's model; step 12's fast tier) — and `maxDefaultLanes`, the cap on concurrent main-model lanes (pi's default model), enforced at dispatch; the package's `docs/api.md` (`#configuration`) carries the semantics.
 
 **Gate package — `pi-kit`:**
 
@@ -427,7 +427,7 @@ When two loaded layers conflict, the nearer-the-work layer's policy wins; a fart
 
 - Dispatch is the default for self-contained sub-tasks — localized edits with known targets stay inline; the main session keeps judgment and the gates. Research fans out in parallel; implementation dispatches one lane at a time, eligible when its contract serializes whole: spec, file scope, and acceptance checks fit one brief — the lane makes no decision the brief could have made.
 - Briefs carry everything — goal, scope, deliverable format, what not to do — and name the addressee a dispatched leaf; a lane running tests gets the covering subset in its brief; fast-model lanes execute plans, not goals — decomposition and judgment live in the brief.
-- Tier with the job; pin model + thinking together at spawn, never mid-session: mechanical recon — fast at low thinking; substantive investigation and routine implementation — fast at high or maximum; review lanes — fast at maximum first round, default model earned by design-grade artifacts, unsettleable reads, or blocking findings; complex implementation and other judgment work — default at high or maximum. Fast model = the cheapest `enabledModels` entry from the same family as the main model. An image-reading task pins a vision-capable model from the same family as the main model (`pi --list-models`'s `images` column). Never pin the fast model bare.
+- Tier with the job; a lane with no pins runs on the fast model at max thinking — pinning is how a lane leaves that tier, a `model` pin always with its `thinking`, at spawn, never mid-session: mechanical recon — `thinking` low; substantive investigation, routine implementation, first-round review — no pins; a review earns the main model by design-grade artifacts, unsettleable reads, or blocking findings, as does complex implementation and other judgment work, at high or maximum. Fast model = the cheapest `enabledModels` entry from the same family as the main model. An image-reading task pins a vision-capable model from the same family as the main model (`pi --list-models`'s `images` column).
 - Non-implementation write lanes write data artifacts only, under the dispatcher's claim. An implementation lane edits only inside a dispatcher-assigned worktree, writes only dispatcher-assigned artifacts (patch + report) named in its final message, carries the finishing-pass body by path in its brief, and finishes inside the worktree; the parent inspects, applies, verifies independently, and carries that body into the commit gate — the lane never lands code. Lane `tools` enforce it: work lanes never get `commit`/`approve`/`bind`; `edit`/`write` ride only implementation lanes; `bind` only a review lane (its row is what `commit` spends). A large feature runs milestone lanes sequentially — each landed commit is the next lane's baseline.
 ```
 
