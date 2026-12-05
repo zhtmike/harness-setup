@@ -380,7 +380,7 @@ EOF
 
 **Gate package — `pi-kit`:**
 
-The personal gate package (checkout claim, git/gh approval floors, review scaffolds, and the session titler — it replaces the workflow payload's checkout-claim bullet and the commit/conversation gates' mechanical halves, with two tightenings: gh state verbs — merge/close/reopen/delete and review verdicts — are refused outright rather than approval-gated, and `commit` injects the identity trailers itself, so only repo-required trailers ride the `trailers` param). The skills stay tool-agnostic — the wiring lives here: commit-gate's commit/push flows run through `commit`/`bind`/`approve` and the floors, code-review's texts come back from `review`, conversation-gate's PR draft comes from `draft`:
+The personal gate package (checkout claim, git/gh approval floors, review scaffolds, the session titler, and two user-invoked commands, `/btw` and `/continue` — it replaces the workflow payload's checkout-claim bullet and the commit/conversation gates' mechanical halves, with two tightenings: gh state verbs — merge/close/reopen/delete and review verdicts — are refused outright rather than approval-gated, and `commit` injects the identity trailers itself, so only repo-required trailers ride the `trailers` param). The skills stay tool-agnostic — the wiring lives here: commit-gate's commit/push flows run through `commit`/`bind`/`approve` and the floors, code-review's texts come back from `review`, conversation-gate's PR draft comes from `draft`:
 
 ```bash
 pi install git:github.com/zhtmike/pi-kit
@@ -388,7 +388,8 @@ cat > ~/.pi/agent/pi-kit.json <<'EOF'
 {
   "ownerLogins": ["<your-github-login>"],
   "standingAllows": [],
-  "sessionTitle": { "model": "zai/glm-5.3-flash" }
+  "sessionTitle": { "model": "zai/glm-5.3-flash" },
+  "btw": { "model": "zai/glm-5.3-flash" }
 }
 EOF
 ```
@@ -397,13 +398,17 @@ EOF
 >
 > Keep `standingAllows` empty unless you consciously opt in: an entry like `{ "repo": "*", "shapes": ["commit", "push", "pr", "comment", "tag", "release"] }` pre-approves every ask shape on every repo (ask-tier dialogs disappear for agent-typed git/gh; every ask shape also offers "Approve for this session"), while destructive and refuse rows stay gated by design either way. Per-repo entries are the tamer form. The shape names are the gate-action vocabulary — same words `approve` records.
 >
-> Semantics: the repo's `docs/api.md`. Update with `pi update --extensions`.
+> Semantics: the repo's `docs/api.md`. Update with `pi update --extensions` — and update before adding a key the file did not have: an installed pi-kit fences on a key it does not know.
 >
-> A bad config file fences every gated op and aborts the session at startup — fix the file, restart.
+> A bad gate key fences every gated op and aborts the session at startup — fix the file, restart. A bad `sessionTitle` or `btw` section only turns that feature off, with one warning at start naming the file, the key, and the fix — the gates never read those sections.
 
-> **`sessionTitle.model` is required — no model is ever picked for you.** The titler names a session from its first prompt (one background call, never awaited by the run, once per session, never over a `/name`), so `/resume` lists titles instead of pasted paragraphs; a config without the key fences every session at startup, naming both config paths.
+> **`sessionTitle.model` is required — no model is ever picked for you.** The titler names a session from its first prompt (one background call, never awaited by the run, once per session, never over a `/name`), so `/resume` lists titles instead of pasted paragraphs; a config without the key turns the titler off with one warning at start naming both config paths, and so does a pin pi cannot resolve — the warning names the fix (`pi --list-models` for an unknown model, `/login` then `/reload` for a missing login).
 >
 > Name the flash model of your default model's family — step 2's pairing rule; a title needs no thinking, the call asks for `minimal`. The other fields (`maxLength`, `promptChars`, `timeoutMs`, `instructions`) carry defaults; semantics: the repo's `docs/api.md` (`#session-titles`).
+>
+> **`/btw <question>`** asks one side question out of band: answered once below the editor from a snapshot of the active branch, the live run status (how long, which tool call is active), and two read-only probes (`gpu`, `cpu`) run from a closed argv table — and it never enters the session: nothing is written, the run is untouched, the prompt cache survives. `btw.model` follows `sessionTitle.model`'s rule (required, no default); `timeoutMs` carries a default; a bare `/btw` clears the widget and cancels a pending question.
+>
+> **`/continue`** resumes the run a break interrupted, after `/resume` — a reply that never came, a truncated reply, tool calls left without a result (confirmed first) — with one hidden pi-kit message, never a user prompt; a completed turn or a running session is a noop with a notice. It takes no config.
 
 ## 12. Add usage guidance to AGENTS.md
 
@@ -462,12 +467,12 @@ source ~/.zshrc && pi
 In pi and the shell:
 
 1. `/model` → zai/glm-5.4 (the picker also lists deepseek-flash); `Shift+Tab` → max; `Ctrl+S` to save.
-2. `/mcp` → all eight servers connected (or `pi mcp list` from the shell); `pi list` → `npm:@zhtmike/pi-minimal-dispatch` and `git:github.com/zhtmike/pi-kit` installed (dispatch/lanes + the six pi-kit tools load).
+2. `/mcp` → all eight servers connected (or `pi mcp list` from the shell); `pi list` → `npm:@zhtmike/pi-minimal-dispatch` and `git:github.com/zhtmike/pi-kit` installed (dispatch/lanes + the six pi-kit tools and the `/btw`, `/continue` commands load).
 3. "Run `gh auth status`" → authenticated — keyring with `Token scopes: 'repo, …'` (env-token setups show their own scopes). Same for `hf auth whoami`.
 4. "List your skills" → code-review, coding-style, spike, propose, commit-gate, conversation-gate, survey, self-learn.
-5. Smoke test: `/skill:survey <small topic>` → investigation lanes dispatched per the Dispatch section, one synthesized answer; "review this diff" → a single dispatched reviewer; `checkout` (action `status`) → the claim stamp state; a fresh session's first prompt → the `/resume` picker lists a generated title (`/name` overrides).
+5. Smoke test: `/skill:survey <small topic>` → investigation lanes dispatched per the Dispatch section, one synthesized answer; "review this diff" → a single dispatched reviewer; `checkout` (action `status`) → the claim stamp state; a fresh session's first prompt → the `/resume` picker lists a generated title (`/name` overrides); `/btw cpu load?` → a one-line answer below the editor and no new entry in `/tree`.
 
-> Daily: `Ctrl+L` model picker (`Ctrl+P` cycles), `Shift+Tab` thinking, `pi -c` continue, `pi -r` resume, `pi --print "task"` one-shot, `pi --no-mcp --tools read,grep,find,ls` read-only (MCP-free), `!cmd` shell, `/tree` edit earlier message, `/reload` after config changes.
+> Daily: `Ctrl+L` model picker (`Ctrl+P` cycles), `Shift+Tab` thinking, `pi -c` continue, `pi -r` resume, `pi --print "task"` one-shot, `pi --no-mcp --tools read,grep,find,ls` read-only (MCP-free), `!cmd` shell, `/tree` edit earlier message, `/reload` after config changes, `/btw <question>` a side question out of band, `/continue` resume an interrupted run after `/resume`.
 >
 > TUI: fullscreen is the default (`"tuiMode": "regular"` reverts); `"theme"` in settings.json (default `system`; custom themes in `~/.pi/agent/themes/`); keybindings in `~/.pi/agent/keybindings.json` (`/hotkeys` lists current).
 >
