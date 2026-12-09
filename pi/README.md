@@ -380,7 +380,7 @@ EOF
 
 **Gate package — `pi-kit`:**
 
-The personal gate package (checkout claim, git/gh approval floors, review scaffolds, the session titler, and two user-invoked commands, `/btw` and `/continue` — it replaces the workflow payload's checkout-claim bullet and the commit/conversation gates' mechanical halves, with two tightenings: gh state verbs — merge/close/reopen/delete and review verdicts — are refused outright rather than approval-gated, and `commit` injects the identity trailers itself, so only repo-required trailers ride the `trailers` param). The skills stay tool-agnostic — the wiring lives here: commit-gate's commit/push flows run through `commit`/`bind`/`approve` and the floors, code-review's texts come back from `review`, conversation-gate's PR draft comes from `draft`:
+The personal gate package (checkout claim, git/gh approval floors, review scaffolds, the session titler, two user-invoked commands, `/btw` and `/continue`, and `buildkite`, which reads a public Buildkite build's failed jobs and logs without credentials — the package replaces the workflow payload's checkout-claim bullet and the commit/conversation gates' mechanical halves, with two tightenings: gh state verbs — merge/close/reopen/delete and review verdicts — are refused outright rather than approval-gated, and `commit` injects the identity trailers itself, so only repo-required trailers ride the `trailers` param). The skills stay tool-agnostic — the wiring lives here: commit-gate's commit/push flows run through `commit`/`bind`/`approve` and the floors, code-review's texts come back from `review`, conversation-gate's PR draft comes from `draft`:
 
 ```bash
 pi install git:github.com/zhtmike/pi-kit
@@ -467,10 +467,10 @@ source ~/.zshrc && pi
 In pi and the shell:
 
 1. `/model` → zai/glm-5.4 (the picker also lists deepseek-flash); `Shift+Tab` → max; `Ctrl+S` to save.
-2. `/mcp` → all eight servers connected (or `pi mcp list` from the shell); `pi list` → `npm:@zhtmike/pi-minimal-dispatch` and `git:github.com/zhtmike/pi-kit` installed (dispatch/lanes + the six pi-kit tools and the `/btw`, `/continue` commands load).
+2. `/mcp` → all eight servers connected (or `pi mcp list` from the shell); `pi list` → `npm:@zhtmike/pi-minimal-dispatch` and `git:github.com/zhtmike/pi-kit` installed (dispatch/lanes + the seven pi-kit tools and the `/btw`, `/continue` commands load).
 3. "Run `gh auth status`" → authenticated — keyring with `Token scopes: 'repo, …'` (env-token setups show their own scopes). Same for `hf auth whoami`.
 4. "List your skills" → code-review, coding-style, spike, propose, commit-gate, conversation-gate, survey, self-learn.
-5. Smoke test: `/skill:survey <small topic>` → investigation lanes dispatched per the Dispatch section, one synthesized answer; "review this diff" → a single dispatched reviewer; `checkout` (action `status`) → the claim stamp state; a fresh session's first prompt → the `/resume` picker lists a generated title (`/name` overrides); `/btw cpu load?` → a one-line answer below the editor and no new entry in `/tree`.
+5. Smoke test: `/skill:survey <small topic>` → investigation lanes dispatched per the Dispatch section, one synthesized answer; "review this diff" → a single dispatched reviewer; `checkout` (action `status`) → the claim stamp state; a fresh session's first prompt → the `/resume` picker lists a generated title (`/name` overrides); `/btw cpu load?` → a one-line answer below the editor and no new entry in `/tree`; `buildkite` (its default action) on a public build's URL → the jobs that did not pass, with ready-to-issue `log` calls.
 
 > Daily: `Ctrl+L` model picker (`Ctrl+P` cycles), `Shift+Tab` thinking, `pi -c` continue, `pi -r` resume, `pi --print "task"` one-shot, `pi --no-mcp --tools read,grep,find,ls` read-only (MCP-free), `!cmd` shell, `/tree` edit earlier message, `/reload` after config changes, `/btw <question>` a side question out of band, `/continue` resume an interrupted run after `/resume`.
 >
