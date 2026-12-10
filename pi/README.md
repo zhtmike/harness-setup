@@ -162,8 +162,6 @@ Add to the `mcpServers` object in `~/.pi/agent/mcp.json`:
 ```
 
 > All toolsets register — with the default `codemode` exposure tools never enter context, so the full tool surface costs nothing upfront. Keep `X-MCP-Readonly`: pi runs without permission prompts, and this keeps the GitHub MCP read-only as a guardrail. A fine-grained read-only PAT makes the credential itself read-only too.
->
-> https://github.com/github/github-mcp-server/blob/main/docs/installation-guides/install-opencode.md
 
 ## 6. Add Context7 MCP
 

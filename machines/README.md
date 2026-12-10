@@ -4,7 +4,7 @@ One payload doc per machine — the machine-scoped agent guidance that every har
 
 ## MacBook (macOS) — [macbook.md](macbook.md)
 
-pi and OpenCode read `AGENTS.md` from the working directory's ancestors (pi up to the filesystem root, OpenCode up to and including `$HOME`; both merge every level found), so one symlink covers both for any workspace under `$HOME`:
+pi reads `AGENTS.md` from the working directory's ancestors up to the filesystem root, merging every level found, so one symlink covers every workspace under `$HOME`:
 
 ```bash
 ln -sfn ~/gitlocal/harness-setup/machines/macbook.md ~/AGENTS.md

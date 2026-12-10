@@ -11,7 +11,6 @@ The guides share a deliberate spine (install → providers → MCP servers → A
 | Harness | Guide |
 |---|---|
 | `pi` | [pi/README.md](pi/README.md) |
-| `opencode` | [opencode/README.md](opencode/README.md) |
 
 ## Machine profiles
 
