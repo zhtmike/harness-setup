@@ -432,11 +432,12 @@ When two loaded layers conflict, the nearer-the-work layer's policy wins; a fart
 ```markdown
 # Workflow
 
-Duties: plan, implement, verify. One session, one coherent change.
+Duties: plan, implement, verify. One session, one coherent change — no speculative scope or drive-by cleanups.
 
 - Non-trivial work: write `.pi/work/PLAN.md` first, track in `.pi/work/TODO.md` — both under your session dir `.pi/work/s/$PI_SESSION_ID/` (the full id); both hold execution steps and pointers only — link an anchored design, never copy its contract.
 - Artifacts are ephemeral: when the full change ships, delete its `.pi/work/` files (`checkout` action `clean` covers the session dir) — yours only: your session dir and your settled waves (`lanes action=release`); another session's artifacts are never yours to delete. Stale plans mislead fresh sessions; a sweep destroys siblings.
 - Stage flow: one task proceeds through its stages — investigate, design, prove, finish, gate each commit — without asking to continue between stages; the asks are design acceptance, external actions, and genuine unresolvable ambiguity. A fresh session resuming from the task's plan/todo artifacts is a stage boundary, not a stop.
+- Ambiguity brake (main session): when ≥ 2 material design/scope forks survive one bounded recon pass, stop simulating unchosen paths in reasoning — state settled facts, each fork's one-line trade-off, and resolve in one check-in (recommendation first, or one plain question). Clear tasks keep full reasoning and recon.
 - At a stage boundary with heavily loaded context — before finishing or gate passes after heavy exploration — flush state to `PLAN.md`/`TODO.md` and resume in a fresh session.
 - Stage completion is not task wind-down: wind down only when the task is settled — delivered and verified, nothing pending on the session — or when the session ends with it unmet.
 - A session ends with its loops closed: every open item is done, blocked with the blocker named, or handed to the user as a decision — agent deferral without a blocker is not a finish.
