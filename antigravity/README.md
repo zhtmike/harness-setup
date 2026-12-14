@@ -37,7 +37,7 @@ ln -sfn ~/gitlocal/skills/self-learn ~/.gemini/config/skills/self-learn
 
 ## 3. Install CLI tools
 
-CLIs keep tool schemas out of the system prompt: help output is read on demand at zero upfront context cost. Install priority: homebrew → conda-forge → PyPI/npm.
+CLIs complement the MCP servers (step 4): help output is read on demand at zero upfront context cost. Install priority: homebrew → conda-forge → PyPI/npm.
 
 ```bash
 brew install gh node ripgrep fd jq fzf tree ast-grep coreutils
@@ -54,10 +54,59 @@ hf auth login           # or export HF_TOKEN="<YOUR_HF_TOKEN>"    (huggingface.c
 ```
 
 > `gh auth login`'s keyring credential is an OAuth token with account-wide scopes — the machine's write credential, working where organizations block classic PATs. Keep it on personal single-user machines only. Where shared servers and cluster nodes need `gh`, give it a read-only ceiling instead: `export GH_TOKEN="<YOUR_READONLY_PAT>"` with a fine-grained PAT scoped read-only to Contents, Issues, Pull requests, and Actions.
->
-> `gh`/`hf` CLIs plus Antigravity's built-in web search and browser automation already cover the baseline without extra server connections, tokens, or shared customization budget overhead. Add optional Streamable HTTP or Stdio MCP servers in `~/.gemini/config/mcp_config.json`, or install vetted integrations (such as Context7) from the Marketplace when needed.
 
-## 4. Add global guidance
+## 4. Add MCP servers
+
+Add the four Streamable HTTP servers that complement Antigravity's built-in search/browser and local CLIs — `context7` (library docs, key at [context7.com/dashboard](https://context7.com/dashboard)), `gh_grep` (GitHub code search via [grep.app](https://grep.app), no auth), `hf` (Hugging Face Hub, read token at [huggingface.co/settings/tokens](https://huggingface.co/settings/tokens)), and `zread` (GitHub repo tree, file reader, and docs via Z.AI Coding Plan, key at [z.ai/manage-apikey/account](https://z.ai/manage-apikey/account)).
+
+```bash
+mkdir -p ~/.gemini/config
+```
+
+`~/.gemini/config/mcp_config.json`:
+
+```json
+{
+  "mcpServers": {
+    "context7": {
+      "url": "https://mcp.context7.com/mcp",
+      "headers": {
+        "Authorization": "Bearer <YOUR_CONTEXT7_API_KEY>",
+        "Accept": "application/json, text/event-stream"
+      }
+    },
+    "gh_grep": {
+      "url": "https://mcp.grep.app"
+    },
+    "hf": {
+      "url": "https://huggingface.co/mcp",
+      "headers": {
+        "Authorization": "Bearer <YOUR_HF_TOKEN>",
+        "Accept": "application/json, text/event-stream"
+      }
+    },
+    "zread": {
+      "url": "https://api.z.ai/api/mcp/zread/mcp",
+      "headers": {
+        "Authorization": "Bearer <YOUR_ZAI_API_KEY>",
+        "Accept": "application/json, text/event-stream"
+      }
+    }
+  }
+}
+```
+
+```bash
+chmod 600 ~/.gemini/config/mcp_config.json
+```
+
+> `~/.gemini/config/mcp_config.json` does **not** expand `${VAR}` in `headers` — literal placeholders fail auth (`401 Unauthorized` on `hf`, non-JSON-RPC auth error on `zread`). Write resolved tokens locally and lock file permissions to `0600`.
+>
+> Restart Antigravity after editing `mcp_config.json` on disk so updated credentials reload cleanly. Antigravity caches discovered schemas under `~/.gemini/antigravity/mcp/<server>/` and lazy-loads MCP tools by default; `context7` is also available as a Marketplace plugin if you prefer UI-managed setup.
+>
+> Keep `Accept: application/json, text/event-stream` on the authenticated endpoints (`hf` returns HTTP 406 and `zread` HTTP 400 without it); mainland Z.AI accounts use `open.bigmodel.cn` instead of `api.z.ai`. External search MCPs and the GitHub MCP are omitted here because Antigravity's built-in web search/browser and the `gh` CLI cover them.
+
+## 5. Add global guidance
 
 ```bash
 mkdir -p ~/.gemini/config/rules
@@ -77,9 +126,9 @@ When two loaded layers conflict, the nearer-the-work layer's policy wins; a fart
 ## Tool selection order
 
 1. Local codebase → the repo's typechecker/linter first for callers, types, dead code; then `rg`/`fd` + read; `ast-grep` for structural queries — scope searches to the repo or known subtrees; outside sweeps and unscoped globs are out.
-2. Dependency internals → local-first: `~/gitlocal/<name>`; uncloned → `gh` CLI (or `search_web` for public docs).
-3. GitHub issues, PRs, CI → `gh` CLI; Hugging Face models, datasets, papers → `hf` CLI.
-4. Everything else current/external → installed docs/MCP plugins first when available, else `search_web`.
+2. Dependency internals → local-first: `~/gitlocal/<name>`; uncloned → `zread`, else `gh` CLI.
+3. Library docs → `context7`; usage examples → `gh_grep`; GitHub issues/PRs/CI → `gh` CLI; Hugging Face → `hf` MCP (else `hf` CLI).
+4. Everything else current/external → `search_web`.
 
 ## Delegation — subagents
 
@@ -106,14 +155,15 @@ Duties: plan, implement, verify. One session, one coherent change — no specula
 >
 > Trim payloads from contradicted and duplicated lines first — a line naming a concrete observed failure survives a trim; length alone is not the axis.
 
-## 5. Verify
+## 6. Verify
 
 Start a new Antigravity conversation in any git workspace and verify:
 
 1. Global rules loaded → `~/.gemini/config/rules/guidance.md` (`# Guidance`) and `~/.gemini/GEMINI.md` (if a machine profile is installed) both appear in active rules alongside the repo's own `AGENTS.md`/`GEMINI.md`.
 2. Skills discovered → "List your non-builtin skills" reports all eight: `code-review`, `coding-style`, `spike`, `propose`, `commit-gate`, `conversation-gate`, `survey`, `self-learn`.
-3. CLI auth → `gh auth status` and `hf auth whoami` succeed (note that networked CLI calls request approval when Terminal Sandbox is on).
-4. Smoke test → invoke `/survey` on a small topic (parallel read-only `research` subagents, one synthesized answer) or ask to review a diff (single fresh read-only review subagent).
+3. MCP servers connected → **Customizations → Installed → MCP Servers** shows `context7`, `gh_grep`, `hf`, and `zread` all connected without errors, and all four appear in the agent's MCP server listing.
+4. CLI auth → `gh auth status` and `hf auth whoami` succeed (note that networked CLI calls request approval when Terminal Sandbox is on).
+5. Smoke test → invoke `/survey` on a small topic (parallel read-only `research` subagents, one synthesized answer) or ask to review a diff (single fresh read-only review subagent).
 
 ## References
 
@@ -121,4 +171,8 @@ Start a new Antigravity conversation in any git workspace and verify:
 - [Rules & Workflows](https://antigravity.google/docs/rules-workflows)
 - [Skills](https://antigravity.google/docs/skills)
 - [MCP](https://antigravity.google/docs/mcp)
+- [Context7](https://github.com/upstash/context7)
+- [grep.app](https://grep.app)
+- [Hugging Face MCP](https://github.com/huggingface/hf-mcp-server)
+- [Z.AI MCP Docs](https://docs.bigmodel.cn/cn/coding-plan/mcp/search-mcp-server)
 - [Skills Repo](https://github.com/zhtmike/skills)
