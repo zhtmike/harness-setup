@@ -10,6 +10,13 @@ pi reads `AGENTS.md` from the working directory's ancestors up to the filesystem
 ln -sfn ~/gitlocal/harness-setup/machines/macbook.md ~/AGENTS.md
 ```
 
+Antigravity's workspace rule walk stops at the repository root (`.git`) rather than `$HOME`, so global machine guidance symlinks to its plain-markdown `user_global` slot:
+
+```bash
+mkdir -p ~/.gemini
+ln -sfn ~/gitlocal/harness-setup/machines/macbook.md ~/.gemini/GEMINI.md
+```
+
 Non-default local state (default values are never recorded):
 
 - pi `~/.pi/agent/settings.json` carries `hideThinkingBlock: true` beyond the guide payload.

@@ -10,6 +10,7 @@ The guides share a deliberate spine (install → providers → MCP servers → A
 
 | Harness | Guide |
 |---|---|
+| `antigravity` | [antigravity/README.md](antigravity/README.md) |
 | `pi` | [pi/README.md](pi/README.md) |
 
 ## Machine profiles
