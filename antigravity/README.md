@@ -4,7 +4,7 @@
 
 ## 1. Install Antigravity
 
-Download and install Antigravity from [antigravity.google](https://antigravity.google) and sign in with your Google account — models are provided directly through the account, with no separate provider API keys to configure.
+Install the **Google Antigravity** extension (`Google.google-antigravity`) from the [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=Google.google-antigravity) — or download the standalone app/IDE from [antigravity.google](https://antigravity.google) — and sign in with your Google account (models are provided directly through the account, with no separate provider API keys to configure). In VS Code, the extension installs the local `agy` backend automatically on first launch.
 
 In **Settings → Permissions**, review the execution posture:
 
@@ -18,19 +18,19 @@ In **Settings → Permissions**, review the execution posture:
 Personal skills (`zhtmike/skills`):
 
 ```bash
-mkdir -p ~/gitlocal ~/.gemini/config/skills
+mkdir -p ~/gitlocal ~/.agents/skills
 git clone https://github.com/zhtmike/skills ~/gitlocal/skills
-ln -sfn ~/gitlocal/skills/code-review ~/.gemini/config/skills/code-review
-ln -sfn ~/gitlocal/skills/coding-style ~/.gemini/config/skills/coding-style
-ln -sfn ~/gitlocal/skills/spike ~/.gemini/config/skills/spike
-ln -sfn ~/gitlocal/skills/propose ~/.gemini/config/skills/propose
-ln -sfn ~/gitlocal/skills/commit-gate ~/.gemini/config/skills/commit-gate
-ln -sfn ~/gitlocal/skills/conversation-gate ~/.gemini/config/skills/conversation-gate
-ln -sfn ~/gitlocal/skills/survey ~/.gemini/config/skills/survey
-ln -sfn ~/gitlocal/skills/self-learn ~/.gemini/config/skills/self-learn
+ln -sfn ~/gitlocal/skills/code-review ~/.agents/skills/code-review
+ln -sfn ~/gitlocal/skills/coding-style ~/.agents/skills/coding-style
+ln -sfn ~/gitlocal/skills/spike ~/.agents/skills/spike
+ln -sfn ~/gitlocal/skills/propose ~/.agents/skills/propose
+ln -sfn ~/gitlocal/skills/commit-gate ~/.agents/skills/commit-gate
+ln -sfn ~/gitlocal/skills/conversation-gate ~/.agents/skills/conversation-gate
+ln -sfn ~/gitlocal/skills/survey ~/.agents/skills/survey
+ln -sfn ~/gitlocal/skills/self-learn ~/.agents/skills/self-learn
 ```
 
-> `~/.gemini/config/skills/` is Antigravity's global skills discovery directory (progressive disclosure — only names and descriptions load upfront; full `SKILL.md` bodies load on activation). Symlinks keep `git -C ~/gitlocal/skills pull --ff-only` as the single source of truth; skip the clone if `~/gitlocal/skills` already exists.
+> `~/.agents/skills/` is the cross-tool Agent Skills directory — Antigravity loads it globally across workspaces alongside other harnesses (progressive disclosure: only names and descriptions load upfront; full `SKILL.md` bodies load on activation). `~/.gemini/config/skills/` is the Antigravity-specific global directory and takes precedence over `~/.agents/skills/` when names match. Symlinks keep `git -C ~/gitlocal/skills pull --ff-only` as the single source of truth; skip the clone if `~/gitlocal/skills` already exists.
 >
 > Workspace-specific skills live under `<repo>/.agents/skills/<name>/SKILL.md` and take priority over global skills.
 
@@ -199,6 +199,7 @@ Start a new Antigravity conversation in any git workspace and verify:
 ## References
 
 - [Antigravity Docs](https://antigravity.google/docs)
+- [VS Code Extension](https://antigravity.google/docs/ide/extensions/vscode)
 - [Rules](https://antigravity.google/docs/rules)
 - [Skills](https://antigravity.google/docs/skills)
 - [MCP](https://antigravity.google/docs/mcp)
