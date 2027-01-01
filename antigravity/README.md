@@ -6,13 +6,12 @@
 
 Download and install Antigravity from [antigravity.google](https://antigravity.google) and sign in with your Google account — models are provided directly through the account, with no separate provider API keys to configure.
 
-In **Settings**, review the default execution posture:
+In **Settings → Permissions**, review the execution posture:
 
-- **Terminal Sandbox**: keep enabled so commands default to workspace-scoped isolation without prompting on routine local reads and checks.
-- **Non-Workspace File Access**: set according to how you want sibling repos (such as `~/gitlocal/<name>`) accessed — `ask` prompts on demand, `allow` skips the prompt.
-- **Tool Execution Policy**: keep approval-gated for unsandboxed or external actions rather than blanket auto-proceed.
+- **Permission Preset**: keep **Request Review** (default — terminal sandbox enabled, sandboxed commands run without prompting, unsandboxed/external commands ask) or **Auto** (sandboxed by default, safe reversible host commands proceed automatically while risky ones ask) rather than **Turbo** (sandbox disabled, unrestricted).
+- **Allow / Ask / Deny rules**: add targeted `read_file` / `write_file` rules for sibling repos (such as `~/gitlocal/<name>`) or trusted `command` / `mcp` rules rather than loosening the global preset.
 
-> Antigravity shares global customizations under `~/.gemini/config/` across its desktop app, IDE, and CLI surfaces.
+> Antigravity shares global customizations under `~/.gemini/config/` across its desktop app, IDE, IDE extensions, and CLI surfaces.
 
 ## 2. Install skills
 
@@ -193,14 +192,14 @@ Start a new Antigravity conversation in any git workspace and verify:
 
 1. Global rules loaded → `~/.gemini/config/rules/guidance.md` (`# Guidance`) and `~/.gemini/GEMINI.md` (if a machine profile is installed) both appear in active rules alongside the repo's own `AGENTS.md`/`GEMINI.md`.
 2. Skills discovered → "List your non-builtin skills" reports all eight: `code-review`, `coding-style`, `spike`, `propose`, `commit-gate`, `conversation-gate`, `survey`, `self-learn`.
-3. MCP servers connected → **Customizations → Installed → MCP Servers** shows all eight servers (`gh`, `context7`, `websearch`, `zai_search`, `zai_reader`, `zread`, `gh_grep`, `hf`) connected without errors, and all eight appear in the agent's MCP server listing.
-4. CLI auth → `gh auth status` and `hf auth whoami` succeed (note that networked CLI calls request approval when Terminal Sandbox is on).
+3. MCP servers connected → **Plugins → Installed → MCP Servers** (Antigravity App, under the **Software Engineering** layout), **... → MCP Servers** (Antigravity IDE side panel), or `/mcp` (CLI) shows all eight servers (`gh`, `context7`, `websearch`, `zai_search`, `zai_reader`, `zread`, `gh_grep`, `hf`) connected without errors, and all eight appear in the agent's MCP server listing.
+4. CLI auth → `gh auth status` and `hf auth whoami` succeed (note that networked CLI calls request approval under **Request Review**).
 5. Smoke test → invoke `/survey` on a small topic (parallel read-only `research` subagents, one synthesized answer) or ask to review a diff (single fresh read-only review subagent).
 
 ## References
 
 - [Antigravity Docs](https://antigravity.google/docs)
-- [Rules & Workflows](https://antigravity.google/docs/rules-workflows)
+- [Rules](https://antigravity.google/docs/rules)
 - [Skills](https://antigravity.google/docs/skills)
 - [MCP](https://antigravity.google/docs/mcp)
 - [Context7](https://github.com/upstash/context7)
