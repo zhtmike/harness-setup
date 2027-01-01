@@ -72,7 +72,7 @@ mkdir -p ~/.pi/agent
   "defaultProvider": "zai",
   "defaultModel": "glm-5.4",
   "defaultThinkingLevel": "max",
-  "enabledModels": ["zai/glm-5.4", "zai/glm-5.3-flash", "deepseek/deepseek-flash"],
+  "enabledModels": ["zai/glm-5.4", "zai/glm-5.3-flash", "deepseek/deepseek-v4-pro", "deepseek/deepseek-flash"],
   "notices": { "cacheMisses": true, "cacheWarming": true, "compactionCosts": true, "reasoningDrops": true },
   "packages": ["npm:@zhtmike/pi-minimal-dispatch", "git:github.com/zhtmike/pi-kit"]
 }
@@ -84,7 +84,7 @@ mkdir -p ~/.pi/agent
 >
 > Pairs stay within a family: glm-5.4 ↔ glm-5.3-flash, deepseek-v4-pro ↔ deepseek-flash — pick the flash model from the same family as the main model, never cross-pair (a deepseek session's flash is deepseek-flash, not glm-5.3-flash).
 >
-> Lanes run on flash by default (step 11's `defaultLaneModel`) except verdict-gating lanes, which pin the main model with a thinking level — a lane pinning only a model inherits this `max` (step 12); the main session stays glm-5.4 (mid-session switches re-bill the cache).
+> Lanes run on flash by default (step 11's `defaultLaneModel`) except verdict-gating lanes, which pin the main model with a thinking level; the main session stays glm-5.4 (mid-session switches re-bill the cache).
 
 ## 3. Install skills
 
@@ -342,15 +342,15 @@ source ~/.zshrc && pi mcp list
 
 ## 10. Codemode
 
-MCP, `tool_search`, and codemode are built in. The servers above use the default `codemode` exposure, which activates codemode automatically — no settings entry required (disable with `autoEnableCodemode: false` in `mcp.json`). Tools never enter context; servers appear as one-liners in an `mcp_servers` system-prompt section (fed by the `description` field). Opt a server into `deferred` to get `tool_search` (loaded tools stay declared on that transcript branch); `direct` declares all ~84 tool schemas in every request; `hidden` registers but blocks access. Promote a single hot tool to direct calls with `toolExposure` (a per-server key in `mcp.json`).
+MCP, `tool_search`, and codemode are built in. The servers above use the default `codemode` exposure, which activates codemode automatically — no settings entry required (disable with `autoEnableCodemode: false` in `mcp.json`). Tools never enter context; connected servers appear as one-liners in the `codemode` system-prompt section (fed by the `description` field; `mcp_servers` keeps only failed or sign-in-required servers). Opt a server into `deferred` to get `tool_search` (loaded tools stay declared on that transcript branch); `direct` declares every tool schema on that server in every request; `hidden` registers but blocks access. Promote a single hot tool to direct calls with `toolExposure` (a per-server key in `mcp.json`).
 
 > MCP connections never bust the prompt cache, but each newly declared tool re-bills the prefix once (tool schemas precede messages).
 >
-> Codemode runs one model-written JavaScript script (QuickJS sandbox — no fs/network, tools only) whose parallel calls and filtered output are all that reach the context: inside scripts, bash holds up to 1 MiB and MCP results arrive untruncated (direct calls: 50 KB / 20 KB middle-elided). Scripts reach every server's tools via `searchTools()` / `describeNamespace()`.
+> Codemode runs one model-written JavaScript script (QuickJS sandbox — no fs/network, tools only) whose parallel calls and filtered output are all that reach the context: inside scripts, bash holds up to 1 MiB and MCP results arrive untruncated (direct calls: 50 KB / 20 KB middle-elided). Scripts discover every server's tools with `api()` (`searchTools()` / `describeNamespace()` also answer).
 >
 > In codemode scripts, MCP results arrive as `{content:[{type,text}]}` envelopes with JSON-string text — join the parts and `JSON.parse`.
 >
-> Keep `codemode.mode` at the default `"on"` — direct tool calls stay available; scripts are an extra lane for fan-out. `"only"` hides all other tools — avoid with glm-5.4. `codemode.inlineBudget` (default 3000) caps tool declarations in the codemode description.
+> Keep `codemode.mode` at the default `"on"` — direct tool calls stay available; scripts are an extra lane for fan-out. `"only"` hides all other tools — avoid with glm-5.4. `codemode.inlineBudget` (default 0) caps inline tool declarations in the `codemode` section.
 
 ## 11. Install the extensions
 
@@ -371,7 +371,7 @@ EOF
 
 **Gate package — `pi-kit`:**
 
-The personal gate package (checkout claim, git/gh approval floors, review scaffolds, the session titler, two user-invoked commands, `/btw` and `/continue`, and `buildkite`, which reads a public Buildkite build's failed jobs and logs without credentials — the package replaces the workflow payload's checkout-claim bullet and the commit/conversation gates' mechanical halves, with two tightenings: gh state verbs — merge/close/reopen/delete and review verdicts — are refused outright rather than approval-gated, and `commit` injects the identity trailers itself, so only repo-required trailers ride the `trailers` param). The skills stay tool-agnostic — the wiring lives here: commit-gate's commit/push flows run through `commit`/`bind`/`approve` and the floors, code-review's texts come back from `review`, conversation-gate's PR draft comes from `draft`:
+The personal gate package (checkout claim, git/gh approval floors, review scaffolds, the session titler, two user-invoked commands, `/btw` and `/continue`, and `buildkite`, which reads a public Buildkite build's failed jobs and logs without credentials — the package replaces the workflow payload's checkout-claim bullet and the commit/conversation gates' mechanical halves, with two tightenings: gh state verbs — merge/close/reopen/delete and review verdicts — are refused outright rather than approval-gated, and `commit` injects the identity trailers itself, so only repo-required trailers ride the `trailers` param). The skills stay tool-agnostic — the wiring lives here: commit-gate's commit/push flows run through `commit`/`bind`/`approve` and the floors, code-review's texts come back from `post` (kind `review`), conversation-gate's PR draft comes from `draft`:
 
 ```bash
 pi install git:github.com/zhtmike/pi-kit
@@ -387,7 +387,7 @@ EOF
 
 > Same overlay rules as pi's settings (defaults → agent dir → project `.pi/pi-kit.json`). **`ownerLogins` is yours** — put your own GitHub login there: it gates `git push` (owner-checked under any allow), and a copied login means every push of yours refuses.
 >
-> Keep `standingAllows` empty unless you consciously opt in: an entry like `{ "repo": "*", "shapes": ["commit", "push", "pr", "comment", "tag", "release"] }` pre-approves every ask shape on every repo (ask-tier dialogs disappear for agent-typed git/gh; every ask shape also offers "Approve for this session"), while destructive and refuse rows stay gated by design either way. Per-repo entries are the tamer form. The shape names are the gate-action vocabulary — same words `approve` records.
+> Keep `standingAllows` empty unless you consciously opt in: an entry like `{ "repo": "*", "shapes": ["commit", "push", "pr", "comment", "tag", "release"] }` pre-approves every ask shape on every repo (ask-tier dialogs disappear for agent-typed git/gh; every ask shape that maps to a gate action also offers "Approve for this session"), while destructive and refuse rows stay gated by design either way. Per-repo entries are the tamer form. The shape names are the gate-action vocabulary — same words `approve` records.
 >
 > Semantics: the repo's `docs/api.md`. Update with `pi update --extensions` — and update before adding a key the file did not have: an installed pi-kit fences on a key it does not know.
 >
@@ -458,7 +458,7 @@ source ~/.zshrc && pi
 
 In pi and the shell:
 
-1. `/model` → zai/glm-5.4 (the picker also lists deepseek-flash); `Shift+Tab` → max; `Ctrl+S` to save.
+1. `/model` → zai/glm-5.4 (the picker also lists deepseek-v4-pro and deepseek-flash); `Shift+Tab` → max; `Ctrl+S` to save.
 2. `/mcp` → all eight servers connected (or `pi mcp list` from the shell); `pi list` → `npm:@zhtmike/pi-minimal-dispatch` and `git:github.com/zhtmike/pi-kit` installed (dispatch/lanes + the seven pi-kit tools and the `/btw`, `/continue` commands load).
 3. "Run `gh auth status`" → authenticated — keyring with `Token scopes: 'repo, …'` (env-token setups show their own scopes). Same for `hf auth whoami`.
 4. "List your skills" → code-review, coding-style, spike, propose, commit-gate, conversation-gate, survey, self-learn.
